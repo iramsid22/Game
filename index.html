@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mystery Quiz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0a0a;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            position: relative;
+            transition: background 0.5s ease;
+        }
+
+        body.theme-intro {
+            background: linear-gradient(135deg, #1a0000 0%, #0a0a0a 50%, #1a0000 100%);
+        }
+
+        body.theme-gym {
+            background: linear-gradient(180deg, #1a1a1a 0%, #0a0a0a 50%, #2d2d2d 100%);
+        }
+
+        body.theme-concert {
+            background: radial-gradient(ellipse at center, #1a0033 0%, #0a0a0a 50%, #000000 100%);
+        }
+
+        body.theme-matheran {
+            background: linear-gradient(180deg, #001a0d 0%, #0d1f0d 30%, #000000 70%, #0a0a0a 100%);
+        }
+
+        body.theme-sofa {
+            background: linear-gradient(135deg, #1a0a00 0%, #2d1810 50%, #0a0a0a 100%);
+        }
+
+        body.theme-success {
+            background: radial-gradient(circle at center, #001a14 0%, #0a0a0a 60%, #000000 100%);
+        }
+
+        .scene-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .scene-overlay.active {
+            opacity: 1;
+        }
+
+        .gym-overlay {
+            background: 
+                repeating-linear-gradient(90deg, transparent, transparent 19px, rgba(50, 50, 50, 0.1) 20px),
+                repeating-linear-gradient(0deg, transparent, transparent 19px, rgba(50, 50, 50, 0.1) 20px);
+        }
+
+        .gym-overlay::before {
+            content: '🏋️';
+            position: absolute;
+            top: 10%;
+            right: 10%;
+            font-size: 6em;
+            opacity: 0.08;
+            animation: swing 3s ease-in-out infinite;
+        }
+
+        @keyframes swing {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        .concert-overlay {
+            background: radial-gradient(circle at 50% 0%, rgba(138, 43, 226, 0.15) 0%, transparent 60%);
+        }
+
+        .concert-overlay::before {
+            content: '🎵';
+            position: absolute;
+            top: 20%;
+            left: 15%;
+            font-size: 4em;
+            opacity: 0.15;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .concert-overlay::after {
+            content: '🎸';
+            position: absolute;
+            bottom: 20%;
+            right: 15%;
+            font-size: 5em;
+            opacity: 0.1;
+            animation: float 5s ease-in-out infinite reverse;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .matheran-overlay {
+            background: 
+                radial-gradient(ellipse at 30% 20%, rgba(0, 50, 20, 0.2) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 60%, rgba(0, 30, 10, 0.15) 0%, transparent 40%);
+        }
+
+        .matheran-overlay::before {
+            content: '🌲';
+            position: absolute;
+            top: 15%;
+            left: 10%;
+            font-size: 5em;
+            opacity: 0.12;
+        }
+
+        .matheran-overlay::after {
+            content: '🌲';
+            position: absolute;
+            bottom: 20%;
+            right: 12%;
+            font-size: 6em;
+            opacity: 0.1;
+        }
+
+        .sofa-overlay {
+            background: radial-gradient(ellipse at 60% 40%, rgba(80, 40, 20, 0.2) 0%, transparent 60%);
+        }
+
+        .sofa-overlay::before {
+            content: '🛋️';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 15em;
+            opacity: 0.05;
+        }
+
+        .container {
+            max-width: 850px;
+            width: 90%;
+            padding: 50px;
+            background: rgba(10, 10, 10, 0.92);
+            border-radius: 20px;
+            box-shadow: 0 0 60px rgba(139, 0, 0, 0.6), inset 0 0 40px rgba(0, 0, 0, 0.9);
+            border: 2px solid #8b0000;
+            animation: fadeIn 1s ease-in;
+            position: relative;
+            z-index: 2;
+            backdrop-filter: blur(5px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .blood-drip {
+            position: fixed;
+            width: 3px;
+            height: 0;
+            background: linear-gradient(to bottom, #8b0000, transparent);
+            animation: drip 4s linear infinite;
+            z-index: 1;
+            opacity: 0.5;
+        }
+
+        @keyframes drip {
+            0% { height: 0; top: -50px; }
+            50% { height: 80px; }
+            100% { height: 80px; top: 100vh; }
+        }
+
+        .page {
+            display: none;
+            animation: slideIn 0.7s ease-out;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        h1 {
+            font-size: 2.8em;
+            margin-bottom: 25px;
+            color: #8b0000;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.9), 0 0 30px rgba(139, 0, 0, 0.6);
+            text-align: center;
+            letter-spacing: 4px;
+        }
+
+        .quote {
+            font-size: 1.25em;
+            font-style: italic;
+            margin: 30px 0;
+            padding: 25px;
+            border-left: 4px solid #8b0000;
+            background: rgba(139, 0, 0, 0.15);
+            text-align: center;
+            line-height: 1.7;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .question {
+            font-size: 1.25em;
+            margin-bottom: 35px;
+            line-height: 1.9;
+            color: #f0f0f0;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9);
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            margin-top: 35px;
+        }
+
+        .option {
+            padding: 22px;
+            background: rgba(20, 20, 20, 0.9);
+            border: 2px solid #4a0000;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.1em;
+            line-height: 1.6;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .option:hover {
+            background: rgba(139, 0, 0, 0.3);
+            border-color: #8b0000;
+            transform: translateX(15px);
+            box-shadow: 0 0 25px rgba(139, 0, 0, 0.5);
+        }
+
+        button {
+            padding: 18px 50px;
+            font-size: 1.3em;
+            background: linear-gradient(135deg, #8b0000, #4a0000);
+            color: white;
+            border: 2px solid #8b0000;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 30px;
+            font-family: 'Courier New', monospace;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            box-shadow: 0 5px 25px rgba(139, 0, 0, 0.6);
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: linear-gradient(135deg, #a00000, #5a0000);
+            transform: scale(1.08);
+            box-shadow: 0 8px 35px rgba(139, 0, 0, 0.8);
+        }
+
+        .cat-surprise {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            z-index: 1000;
+            animation: catPop 1.2s ease-out forwards;
+            pointer-events: none;
+            text-align: center;
+            font-size: 10em;
+            filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.9));
+        }
+
+        @keyframes catPop {
+            0% { transform: translate(-50%, -50%) scale(0) rotate(0deg); }
+            40% { transform: translate(-50%, -50%) scale(1.4) rotate(15deg); }
+            60% { transform: translate(-50%, -50%) scale(1.2) rotate(-10deg); }
+            100% { transform: translate(-50%, -50%) scale(0) rotate(0deg); }
+        }
+
+        .success-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.85);
+            padding: 45px 70px;
+            border-radius: 18px;
+            border: 3px solid #4ecca3;
+            font-size: 1.6em;
+            text-align: center;
+            z-index: 998;
+            display: none;
+            color: #4ecca3;
+            animation: successPop 0.6s ease-out;
+            box-shadow: 0 0 40px rgba(78, 204, 163, 0.6);
+        }
+
+        @keyframes successPop {
+            from { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .letter-cover {
+            width: 320px;
+            height: 220px;
+            background: linear-gradient(135deg, #8b0000 0%, #4a0000 100%);
+            margin: 40px auto;
+            border-radius: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 12px 35px rgba(139, 0, 0, 0.7);
+            position: relative;
+            border: 3px solid #8b0000;
+        }
+
+        .letter-cover:hover {
+            transform: scale(1.08) rotateY(8deg);
+            box-shadow: 0 18px 50px rgba(139, 0, 0, 0.9);
+        }
+
+        .letter-cover p {
+            font-size: 1.6em;
+            font-weight: bold;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .letter-content {
+            display: none;
+            margin-top: 40px;
+            text-align: center;
+        }
+
+        .letter-content.show {
+            display: block;
+            animation: fadeIn 1s ease-in;
+        }
+
+        .letter-content img {
+            max-width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.9);
+            border: 3px solid #8b0000;
+        }
+
+        .couple-photo {
+            max-width: 400px;
+            width: 80%;
+            margin: 30px auto;
+            display: block;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(139, 0, 0, 0.6);
+            border: 3px solid #8b0000;
+        }
+
+        .final-message {
+            font-size: 1.3em;
+            line-height: 1.9;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .jump-scare {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            animation: jumpFlash 0.4s;
+        }
+
+        .jump-scare.active {
+            display: flex;
+        }
+
+        @keyframes jumpFlash {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        .jump-scare-text {
+            font-size: 8em;
+            color: #8b0000;
+            animation: shake 0.4s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(-15px, -15px) rotate(-8deg); }
+            50% { transform: translate(15px, 15px) rotate(8deg); }
+            75% { transform: translate(-15px, 15px) rotate(-8deg); }
+        }
+
+        .intro-text {
+            text-align: center;
+            font-size: 1.2em;
+            margin: 25px 0;
+            line-height: 1.7;
+        }
+    </style>
+</head>
+<body class="theme-intro">
+    <div class="scene-overlay" id="sceneOverlay"></div>
+    <div id="bloodContainer"></div>
+
+    <audio id="meowSound" preload="auto">
+        <source src="meow.mp3" type="audio/mpeg">
+    </audio>
+
+
+    <div class="container">
+        <div class="page active" id="page0">
+            <h1>SURVIVE OR DIE</h1>
+            <div class="quote">
+                "I'm not saying this is a trap, but if you make it out alive, there might be a reward at the end. Or not. Only one way to find out, handsome."
+            </div>
+            <p class="intro-text">
+                Four scenarios. Four chances. One goal: make it out alive.
+                You have four trials ahead of you. Make the wrong choice, and... well, let's just say you won't get your reward. Think carefully. 💀
+                All the best Mr. Faraz
+            </p>
+            <button onclick="startGame()">Let's Do This</button>
+        </div>
+
+        <div class="page" id="page1">
+            <h1>The Matheran Trail</h1>
+            <div class="question">
+                You wake up on a foggy Matheran trail at night. The mist is so thick you can barely see 5 feet ahead. Your head hurts - someone must have knocked you out and left you here. You hear footsteps echoing somewhere behind you in the darkness. Your phone has 5% battery. You remember there's a viewpoint ahead, a dense forest patch to your left, and you can faintly hear what sounds like a road downhill to your right. Which way do you go?
+            </div>
+            <div class="options">
+                <div class="option" onclick="wrongAnswer()">Head to the viewpoint - high ground gives you advantage and visibility</div>
+                <div class="option" onclick="correctAnswer(2, 'matheran')">Follow the sound toward the road - civilization means safety</div>
+                <div class="option" onclick="wrongAnswer()">Hide in the dense forest - blend into the darkness</div>
+                <div class="option" onclick="wrongAnswer()">Stay on the trail and keep walking straight - don't deviate</div>
+            </div>
+        </div>
+
+        <div class="page" id="page2">
+            <h1>The Abandoned Gym</h1>
+            <div class="question">
+                You made it to the road and found an old building - it's an abandoned gym. You duck inside to hide and catch your breath. But as you step in, the door slams shut behind you and locks. It's 3 AM. All the equipment is covered in rust. The power is out. You hear strange noises coming from the locker room. You need to get out before whoever's in there finds you. What do you do?
+            </div>
+            <div class="options">
+                <div class="option" onclick="wrongAnswer()">Hit a quick workout - might as well make use of the time, gains don't wait</div>
+                <div class="option" onclick="correctAnswer(3, 'gym')">Use the dumbbell to break the window - brute force meets brain</div>
+                <div class="option" onclick="wrongAnswer()">Check the locker room - investigate the noise like a true horror protagonist</div>
+                <div class="option" onclick="wrongAnswer()">Wait until morning - surely someone will come... right?</div>
+            </div>
+        </div>
+
+        <div class="page" id="page3">
+            <h1>The Silent Concert Hall</h1>
+            <div class="question">
+                You crash through the window and run. After what feels like forever, you spot lights ahead - an old concert hall. You rush inside, desperate for help. But it's pitch black and eerily silent. No one's here. Suddenly, music starts playing from somewhere deep inside - but it's distorted and creepy. You see three paths: backstage, the balcony, or the main exit (which is chained shut). Where do you go?
+            </div>
+            <div class="options">
+                <div class="option" onclick="wrongAnswer()">Go backstage - maybe you'll find the source of the music and shut it off</div>
+                <div class="option" onclick="wrongAnswer()">Head to the balcony - high ground is always smart, right?</div>
+                <div class="option" onclick="wrongAnswer()">Try to break the chains on the main exit - the obvious way out</div>
+                <div class="option" onclick="correctAnswer(4, 'concert')">Look for the emergency exit near the stage - every venue has one for fire safety</div>
+            </div>
+        </div>
+
+        <div class="page" id="page4">
+            <h1>Back Home... Almost</h1>
+            <div class="question">
+                You finally made it out and somehow found your way home. You're exhausted and relieved. You enter the living room and collapse onto the sofa. Everything seems peaceful - too peaceful. There's a bike key on the almirah, and a phone charging nearby. But then you notice - the front door is locked from the outside and the windows are barred. This isn't right. You hear footsteps from the other room. What do you do?
+            </div>
+            <div class="options">
+                <div class="option" onclick="wrongAnswer()">Sit on the sofa and wait - maybe they'll just talk to you (like we did)</div>
+                <div class="option" onclick="wrongAnswer()">Grab the phone and call for help - use those precious seconds</div>
+                <div class="option" onclick="correctAnswer(5, 'sofa')">Check behind the sofa and under cushions for hidden keys or tools - people hide spare keys in living rooms</div>
+                <div class="option" onclick="wrongAnswer()">Take the bike keys and try to break through the window to reach the bike</div>
+            </div>
+        </div>
+
+        <div class="page" id="page5">
+            <h1>🎉 WELL WELL WELL... 🎉</h1>
+            <div class="final-message">
+                Look at you! Survived four life-threatening scenarios like it's just another Tuesday. Started on that Matheran trail, escaped the gym, outsmarted the concert hall trap, and even found your way through the living room. I mean, I'd expect nothing less from someone who's good at "almost everything". 
+                <br><br>
+                Impressive. Almost as impressive as you yourself. ALMOST.
+                <br><br>
+                You've earned your reward, girlipop...Mwaahhhhh
+            </div>
+            
+            <img src="Us.jpg" class="couple-photo" alt="Us" style="margin-bottom: 20px;">
+            
+            <div class="letter-cover" id="letterCover" onclick="openLetter()">
+                <p>📧<br>Well Done<br>Girlipop!</p>
+            </div>
+            <div class="letter-content" id="letterContent">
+                <img src="Letter.jpg" alt="Your Letter">
+                <p style="margin-top: 25px; font-size: 0.95em; color: #888;">
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="success-message" id="successMsg"></div>
+    <div class="jump-scare" id="jumpScare">
+        <div class="jump-scare-text">💀</div>
+    </div>
+
+    <script>
+        let currentPage = 0;
+
+        const catMessages = [
+            "Even cats know you made the right choice! 🐱",
+            "Purrfect answer! You're smarter than you look! 😹",
+            "Meow! That's what I'm talking about! 😸",
+            "The cat approves! You're not completely hopeless! 😺"
+        ];
+
+        function setTheme(theme) {
+            document.body.className = `theme-${theme}`;
+        }
+
+        function setSceneOverlay(scene) {
+            const overlay = document.getElementById('sceneOverlay');
+            overlay.className = 'scene-overlay active';
+            
+            if (scene === 'gym') {
+                overlay.className = 'scene-overlay gym-overlay active';
+            } else if (scene === 'concert') {
+                overlay.className = 'scene-overlay concert-overlay active';
+            } else if (scene === 'matheran') {
+                overlay.className = 'scene-overlay matheran-overlay active';
+            } else if (scene === 'sofa') {
+                overlay.className = 'scene-overlay sofa-overlay active';
+            } else {
+                overlay.className = 'scene-overlay';
+            }
+        }
+
+        function addBloodDrips(count) {
+            const container = document.getElementById('bloodContainer');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < count; i++) {
+                const drip = document.createElement('div');
+                drip.className = 'blood-drip';
+                drip.style.left = (Math.random() * 100) + '%';
+                drip.style.animationDelay = (Math.random() * 4) + 's';
+                container.appendChild(drip);
+            }
+        }
+
+        function startGame() {
+            nextPage(1);
+        }
+
+        function nextPage(pageNum) {
+            document.getElementById('page' + currentPage).classList.remove('active');
+            currentPage = pageNum;
+            document.getElementById('page' + pageNum).classList.add('active');
+            
+            if (pageNum === 0) {
+                setTheme('intro');
+                setSceneOverlay('');
+                addBloodDrips(0);
+            } else if (pageNum === 1) {
+                setTheme('matheran');
+                setSceneOverlay('matheran');
+                addBloodDrips(3);
+            } else if (pageNum === 2) {
+                setTheme('gym');
+                setSceneOverlay('gym');
+                addBloodDrips(5);
+            } else if (pageNum === 3) {
+                setTheme('concert');
+                setSceneOverlay('concert');
+                addBloodDrips(0);
+            } else if (pageNum === 4) {
+                setTheme('sofa');
+                setSceneOverlay('sofa');
+                addBloodDrips(0);
+            } else if (pageNum === 5) {
+                setTheme('success');
+                setSceneOverlay('');
+                addBloodDrips(0);
+            }
+        }
+
+        function correctAnswer(nextPageNum, scene) {
+            showCat();
+            showSuccess();
+            //playCatSound();
+            playMeowSound();
+            
+            setTimeout(() => {
+                nextPage(nextPageNum);
+            }, 2500);
+        }
+
+        function wrongAnswer() {
+            jumpScare();
+            setTimeout(() => {
+                alert("Wrong move! That's how people end up in true crime documentaries. Try again! 😈");
+            }, 400);
+        }
+
+        function jumpScare() {
+            const scare = document.getElementById('jumpScare');
+            const scareTexts = ['💀', '👻', '⚠️', '🔪'];
+            document.querySelector('.jump-scare-text').textContent = scareTexts[Math.floor(Math.random() * scareTexts.length)];
+            scare.classList.add('active');
+            setTimeout(() => {
+                scare.classList.remove('active');
+            }, 400);
+        }
+
+        /*function playCatSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.3);
+        }*/
+        function playMeowSound() {
+            const meowAudio = document.getElementById('meowSound');
+            if (meowAudio) {
+                meowAudio.currentTime = 0;
+                meowAudio.volume = 0.6;
+                meowAudio.play().catch(e => {
+                    console.log('Meow sound play failed:', e);
+                });
+            }
+        }       
+
+        function showCat() {
+            const cats = ['🐱', '🐈', '😺', '😸', '🐈', '😸'];
+            const cat = document.createElement('div');
+            cat.className = 'cat-surprise';
+            cat.textContent = cats[Math.floor(Math.random() * cats.length)];
+            document.body.appendChild(cat);
+            
+            setTimeout(() => cat.remove(), 1200);
+        }
+
+        function showSuccess() {
+            const messages = [
+                "Purrfect answer! You're smarter than you look!",
+                "Smart move! Keep that brain working! ",
+                "Meow! The cat is proud of you! ",
+                "Purrfect! You might actually survive dating me! "
+            ];
+            const msg = document.getElementById('successMsg');
+            msg.textContent = messages[Math.floor(Math.random() * messages.length)];
+            msg.style.display = 'block';
+            setTimeout(() => {
+                msg.style.display = 'none';
+            }, 1500);
+        }
+
+        function openLetter() {
+            document.getElementById('letterCover').style.display = 'none';
+            document.getElementById('letterContent').classList.add('show');
+        }
+
+        setTheme('intro');
+    </script>
+</body>
+</html>
